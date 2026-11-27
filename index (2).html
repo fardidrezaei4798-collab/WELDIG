@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>داشبورد مهندسی محاسبه متریال مصرفی جوشکاری از قبیل فیلر، الکترود، گاز</title>
+  <!-- فونت فارسی وزیرمتن برای خوانایی بالا -->
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    /* اسکرول‌بار سفارشی صنعتی */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="number"]::-webkit-inner-spin-button {
+      opacity: 0.6;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12 selection:bg-orange-500 selection:text-white">
+
+  <!-- هدر اصلی داشبورد -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+          <!-- آیکون مشعل جوشکاری SVG -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold text-white tracking-tight">داشبورد مهندسی محاسبه متریال مصرفی جوشکاری از قبیل فیلر، الکترود، گاز</h1>
+          <p class="text-xs text-slate-400">محاسبه دقیق فیلر، الکترود و گاز محافظ بر اساس WPS به ازای <span class="text-orange-400 font-semibold">هر ۱ اینچ</span> و کل طول درز جوش</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-md shadow-sky-900/30 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          چاپ گزارش
+        </button>
+        <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-md shadow-emerald-900/30 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          خروجی اکسل (CSV)
+        </button>
+        <button onclick="resetToDefault()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          بازنشانی پیش‌فرض
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- پیام هشدار / اطلاع‌رسانی شناور (جایگزین alert) -->
+  <div id="toastBox" class="fixed bottom-5 left-5 z-50 hidden transform transition-all duration-300">
+    <div class="bg-slate-800 border border-orange-500/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
+      <span class="w-2.5 h-2.5 rounded-full bg-orange-400 animate-ping"></span>
+      <span id="toastMessage">پارامترها با موفقیت استخراج شدند.</span>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- بخش ۱: ورود متن WPS یا انتخاب نمونه آماده -->
+    <section class="glass-card rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-6 bg-orange-500 rounded-full"></span>
+            ۱. ورود مشخصات WPS یا انتخاب دستورالعمل آماده
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">متن یا جدول WPS خود را جایگذاری کنید تا پارامترها استخراج شوند، یا یکی از WPSهای استاندارد زیر را انتخاب نمایید.</p>
+        </div>
+
+        <!-- دکمه‌های انتخاب سریع WPS -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="loadPreset('mig')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-500/20 hover:border-orange-500/50 border border-slate-700 text-xs text-slate-200 transition cursor-pointer">
+            WPS-01: MIG/GMAW (ER70S-6)
+          </button>
+          <button onclick="loadPreset('tig')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:border-sky-500/50 border border-slate-700 text-xs text-slate-200 transition cursor-pointer">
+            WPS-02: TIG/GTAW (آرگون خالص)
+          </button>
+          <button onclick="loadPreset('smaw')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500/20 hover:border-emerald-500/50 border border-slate-700 text-xs text-slate-200 transition cursor-pointer">
+            WPS-03: SMAW (الکترود 7018)
+          </button>
+          <button onclick="loadPreset('multipass')" class="px-3 py-1.5 rounded-lg bg-indigo-950/70 hover:bg-indigo-800/40 border border-indigo-500/50 text-xs text-indigo-200 font-medium transition cursor-pointer">
+            WPS-04: ترکیبی پایپینگ (TIG Root + SMAW Fill/Cap)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4">
+        <!-- باکس ورود متن خام WPS -->
+        <div class="lg:col-span-7 flex flex-col">
+          <label for="wpsRawText" class="text-xs font-medium text-slate-300 mb-1.5 flex justify-between">
+            <span>متن خام WPS (کپی از PDF یا اکسل - انگلیسی یا فارسی):</span>
+            <span class="text-slate-500">شامل Process, Amps, Volts, Travel Speed, Gas Flow</span>
+          </label>
+          <textarea id="wpsRawText" rows="4" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 text-xs sm:text-sm text-slate-200 p-3 font-mono leading-relaxed" dir="ltr" placeholder="Example: WPS No: WPS-CS-104 | Process: GMAW | Filler: ER70S-6 1.2mm | Current: 210 A | Voltage: 24 V | Travel Speed: 300 mm/min | Shielding Gas: 80% Ar + 20% CO2 @ 18 L/min"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-400">کد / شماره WPS:</label>
+              <input type="text" id="wpsNumber" value="WPS-CS-104" onchange="recalculateAll()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-orange-400 font-mono w-36" />
+            </div>
+            <button onclick="parseWPSText()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-orange-600/20 transition cursor-pointer flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              استخراج هوشمند پارامترهای WPS
+            </button>
+          </div>
+        </div>
+
+        <!-- تنظیمات طول پروژه، تبدیل واحد و قیمت‌ها -->
+        <div class="lg:col-span-5 bg-slate-900/90 rounded-xl p-4 border border-slate-800 space-y-3">
+          <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
+            <span>تنظیمات طول جوش و تعرفه متریال</span>
+            <span class="text-[11px] font-normal text-slate-400">1 inch = 25.4 mm</span>
+          </h3>
+
+          <!-- طول کل جوش و ابزار تبدیل سریع -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">طول کل جوش (اینچ - inch)</label>
+              <input type="number" id="totalLengthInch" value="100" min="1" step="1" oninput="recalculateAll()" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-sm font-bold text-white focus:border-orange-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">تبدیل سریع به اینچ (متر / سایز لوله)</label>
+              <select id="lengthHelper" onchange="applyLengthHelper(this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-300 focus:border-orange-500 outline-none">
+                <option value="">-- انتخاب کمکی --</option>
+                <option value="39.37">۱ متر طول جوش (39.37 in)</option>
+                <option value="393.7">۱۰ متر طول جوش (393.7 in)</option>
+                <option value="14.14">لوله ۴ اینچ (محیط ≈ 14.14 in)</option>
+                <option value="20.81">لوله ۶ اینچ (محیط ≈ 20.81 in)</option>
+                <option value="27.09">لوله ۸ اینچ (محیط ≈ 27.09 in)</option>
+                <option value="33.77">لوله ۱۰ اینچ (محیط ≈ 33.77 in)</option>
+                <option value="40.05">لوله ۱۲ اینچ (محیط ≈ 40.05 in)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- قیمت‌های واحد -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div>
+              <label class="block text-[10px] text-orange-400 mb-1">قیمت فیلر/سیم (تومان/kg)</label>
+              <input type="number" id="priceFiller" value="280000" step="1000" oninput="recalculateAll()" class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-emerald-400 mb-1">قیمت الکترود (تومان/kg)</label>
+              <input type="number" id="priceElectrode" value="240000" step="1000" oninput="recalculateAll()" class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-sky-400 mb-1">قیمت گاز (تومان/لیتر)</label>
+              <input type="number" id="priceGas" value="1800" step="100" oninput="recalculateAll()" class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 text-[11px] text-slate-400">
+            <span>ضریب کارکرد قوس (Operating Factor %):</span>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="operatingFactor" value="45" min="10" max="100" oninput="recalculateAll()" class="w-16 px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-xs text-center text-slate-200" />
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- بخش ۲: کارت‌های شاخص کلیدی (KPIs) با تمرکز بر هر ۱ اینچ -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- کارت ۱: مصرف فیلر / سیم جوش در هر اینچ -->
+      <div class="glass-card rounded-2xl p-5 border-t-4 border-t-orange-500 relative overflow-hidden">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-xs font-medium text-orange-400 bg-orange-500/10 px-2.5 py-0.5 rounded-full">فیلر / سیم جوش (فیدر)</span>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpiFillerPerInch" class="text-2xl sm:text-3xl font-extrabold text-white">0.00</span>
+              <span class="text-xs text-slate-400 font-medium">گرم / اینچ</span>
+            </div>
+            <p id="kpiFillerLbPerInch" class="text-xs text-slate-400 mt-1 font-mono" dir="ltr">0.0000 lb / inch</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-orange-500/10 text-orange-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-400">مجموع برای <span class="totalInchLabel font-bold text-slate-200">100</span> اینچ:</span>
+          <span id="kpiFillerTotal" class="font-bold text-orange-400">0.00 kg</span>
+        </div>
+      </div>
+
+      <!-- کارت ۲: مصرف الکترود در هر اینچ -->
+      <div class="glass-card rounded-2xl p-5 border-t-4 border-t-emerald-500 relative overflow-hidden">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">الکترود پوشش‌دار (SMAW)</span>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpiElectrodePerInch" class="text-2xl sm:text-3xl font-extrabold text-white">0.00</span>
+              <span class="text-xs text-slate-400 font-medium">گرم / اینچ</span>
+            </div>
+            <p id="kpiElectrodeSticksPer100" class="text-xs text-slate-400 mt-1">معادل 0.0 شاخه در هر 100 اینچ</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-400">مجموع برای <span class="totalInchLabel font-bold text-slate-200">100</span> اینچ:</span>
+          <span id="kpiElectrodeTotal" class="font-bold text-emerald-400">0.00 kg (0 شاخه)</span>
+        </div>
+      </div>
+
+      <!-- کارت ۳: مصرف گاز محافظ در هر اینچ -->
+      <div class="glass-card rounded-2xl p-5 border-t-4 border-t-sky-400 relative overflow-hidden">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-xs font-medium text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full">گاز محافظ (Shielding Gas)</span>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpiGasPerInch" class="text-2xl sm:text-3xl font-extrabold text-white">0.00</span>
+              <span class="text-xs text-slate-400 font-medium">لیتر / اینچ</span>
+            </div>
+            <p id="kpiGasCfPerInch" class="text-xs text-slate-400 mt-1 font-mono" dir="ltr">0.0000 CF / inch</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-sky-500/10 text-sky-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-400">مجموع برای <span class="totalInchLabel font-bold text-slate-200">100</span> اینچ:</span>
+          <span id="kpiGasTotal" class="font-bold text-sky-400">0.0 L (0.00 m³)</span>
+        </div>
+      </div>
+
+      <!-- کارت ۴: هزینه و زمان قوس در هر اینچ -->
+      <div class="glass-card rounded-2xl p-5 border-t-4 border-t-purple-500 relative overflow-hidden">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-xs font-medium text-purple-300 bg-purple-500/10 px-2.5 py-0.5 rounded-full">هزینه و زمان قوس هر اینچ</span>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span id="kpiCostPerInch" class="text-xl sm:text-2xl font-extrabold text-white">0</span>
+              <span class="text-xs text-slate-400">تومان / اینچ</span>
+            </div>
+            <p id="kpiArcTimePerInch" class="text-xs text-amber-300 mt-1">زمان قوس: 0.0 ثانیه / اینچ</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-purple-500/10 text-purple-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-400">هزینه کل متریال:</span>
+          <span id="kpiCostTotal" class="font-bold text-purple-300">0 تومان</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- بخش ۳: جدول تعاملی پاس‌های جوشکاری در WPS و محاسبه لحظه‌ای هر اینچ -->
+    <section class="glass-card rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-6 bg-sky-400 rounded-full"></span>
+            ۲. جدول پارامترهای پاس‌های جوشکاری (WPS Passes Breakdown)
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">هر عدد را در جدول تغییر دهید تا مصرف <span class="text-white font-semibold">فیلر، الکترود و گاز به ازای ۱ اینچ</span> برای همان پاس و کل درز به‌روز شود.</p>
+        </div>
+        <button onclick="addPassRow()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+          <span>+ افزودن پاس جدید (Pass)</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-right border-collapse min-w-[1050px]">
+          <thead>
+            <tr class="bg-slate-900/90 text-slate-300 text-[11px] border-b border-slate-700">
+              <th class="py-3 px-2.5 rounded-tr-lg">نام پاس (Pass)</th>
+              <th class="py-3 px-2">فرآیند</th>
+              <th class="py-3 px-2">گرید و سایز متریال</th>
+              <th class="py-3 px-2">جریان (A)</th>
+              <th class="py-3 px-2">ولتاژ (V)</th>
+              <th class="py-3 px-2">سرعت پیشروی</th>
+              <th class="py-3 px-2">نرخ رسوب (kg/hr)</th>
+              <th class="py-3 px-2">دبی گاز</th>
+              <th class="py-3 px-2">پرت متریال %</th>
+              <th class="py-3 px-2">پرت گاز %</th>
+              <th class="py-3 px-2 bg-slate-800/80 text-amber-300">زمان قوس (sec/in)</th>
+              <th class="py-3 px-2 bg-slate-800/80 text-orange-300">مصرف فیلر/الکترود (g/in)</th>
+              <th class="py-3 px-2 bg-slate-800/80 text-sky-300">مصرف گاز (L/in)</th>
+              <th class="py-3 px-2 rounded-tl-lg text-center">حذف</th>
+            </tr>
+          </thead>
+          <tbody id="passesTableBody" class="divide-y divide-slate-800 text-xs">
+            <!-- ردیف‌های پاس توسط جاوااسکریپت ساخته می‌شوند -->
+          </tbody>
+          <tfoot class="bg-slate-900/95 font-bold text-xs border-t-2 border-slate-700">
+            <tr>
+              <td colspan="10" class="py-3 px-3 text-slate-300">مجموع کل پاس‌ها به ازای هر ۱ اینچ طول درز جوش (Total Per 1 Inch):</td>
+              <td id="footArcTime" class="py-3 px-2 text-amber-400">0.00 s/in</td>
+              <td id="footMaterialPerInch" class="py-3 px-2 text-orange-400">0.00 g/in</td>
+              <td id="footGasPerInch" class="py-3 px-2 text-sky-400">0.00 L/in</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- راهنمای فرمول‌های مهندسی زیر جدول -->
+      <div class="mt-4 p-3 rounded-xl bg-slate-950/80 border border-slate-800/90 text-[11px] text-slate-400 flex flex-wrap gap-x-6 gap-y-1.5">
+        <span><strong class="text-slate-300">فرمول زمان قوس هر اینچ:</strong> <code class="text-amber-400" dir="ltr">ArcTime (min/in) = 1 / TravelSpeed (in/min)</code></span>
+        <span><strong class="text-slate-300">فرمول فیلر/الکترود هر اینچ:</strong> <code class="text-orange-400" dir="ltr">Consumable (g/in) = (DepositionRate × 1000 / 60) × ArcTime × (1 + Waste%)</code></span>
+        <span><strong class="text-slate-300">فرمول گاز هر اینچ:</strong> <code class="text-sky-400" dir="ltr">Gas (L/in) = FlowRate (L/min) × ArcTime × (1 + GasWaste%)</code></span>
+      </div>
+    </section>
+
+    <!-- بخش ۴: نمودارهای تحلیلی و حساسیت‌سنجی -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- نمودار ۱: سهم هزینه متریال در هر اینچ -->
+      <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">سهم هزینه متریال در هر ۱ اینچ</h3>
+          <p class="text-xs text-slate-400 mt-0.5">مقایسه سهم فیلر، الکترود و گاز از هزینه هر اینچ</p>
+        </div>
+        <div class="relative h-60 my-3 flex items-center justify-center">
+          <canvas id="costShareChart"></canvas>
+        </div>
+        <div id="cylinderSummary" class="text-xs text-slate-300 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 text-center">
+          معادل مصرف سیلندر گاز ۴۰ لیتری (۲۰۰ بار): <span class="font-bold text-sky-400">0.00 سیلندر</span>
+        </div>
+      </div>
+
+      <!-- نمودار ۲: مقایسه مصرف به تفکیک پاس‌های WPS -->
+      <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">مصرف هر پاس به ازای ۱ اینچ</h3>
+          <p class="text-xs text-slate-400 mt-0.5">مقایسه گرم متریال (g/in) و لیتر گاز (L/in) در هر پاس</p>
+        </div>
+        <div class="relative h-64 my-2">
+          <canvas id="passComparisonChart"></canvas>
+        </div>
+      </div>
+
+      <!-- نمودار ۳: نمودار حساسیت مصرف کل بر اساس طول جوش (اینچ) -->
+      <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">نمودار رشد مصرف بر حسب طول جوش (اینچ)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">پیش‌بینی مصرف فیلر/الکترود (kg) و گاز (m³) از ۱۰ تا ۵۰۰ اینچ</p>
+        </div>
+        <div class="relative h-64 my-2">
+          <canvas id="lengthSensitivityChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // داده‌های اولیه و ساختار پاس‌های جوشکاری (WPS Passes State)
+    // =========================================================================
+    let passes = [
+      {
+        id: 1,
+        name: 'پاس ریشه (Root)',
+        process: 'GTAW',
+        grade: 'ER70S-2 Ø2.4mm',
+        amps: 115,
+        volts: 12,
+        speed: 95,
+        speedUnit: 'mm/min',
+        depRate: 0.65, // kg/hr
+        gasFlow: 12,
+        gasUnit: 'L/min',
+        matWaste: 10,
+        gasWaste: 15,
+      },
+      {
+        id: 2,
+        name: 'پاس پرکننده (Fill)',
+        process: 'SMAW',
+        grade: 'E7018 Ø3.2mm',
+        amps: 125,
+        volts: 23,
+        speed: 140,
+        speedUnit: 'mm/min',
+        depRate: 1.15, // kg/hr
+        gasFlow: 0,
+        gasUnit: 'L/min',
+        matWaste: 22, // شامل ته‌الکترود
+        gasWaste: 0,
+      },
+      {
+        id: 3,
+        name: 'پاس نهایی (Cap)',
+        process: 'SMAW',
+        grade: 'E7018 Ø3.2mm',
+        amps: 120,
+        volts: 23,
+        speed: 130,
+        speedUnit: 'mm/min',
+        depRate: 1.10, // kg/hr
+        gasFlow: 0,
+        gasUnit: 'L/min',
+        matWaste: 22,
+        gasWaste: 0,
+      },
+    ];
+
+    // نمونه‌های آماده WPS برای تست سریع کاربر
+    const wpsPresets = {
+      mig: {
+        number: 'WPS-MIG-01',
+        rawText:
+          'WPS No: WPS-MIG-01 | Process: GMAW (MIG/MAG) | Filler Wire: ER70S-6 Dia 1.2mm | Current: 220 A | Voltage: 25 V | Travel Speed: 320 mm/min | Deposition Rate: 3.4 kg/hr | Shielding Gas: 80% Ar + 20% CO2 @ 18 L/min',
+        passes: [
+          {
+            id: 101,
+            name: 'پاس ریشه (Root)',
+            process: 'GMAW',
+            grade: 'ER70S-6 Ø1.2mm',
+            amps: 185,
+            volts: 21,
+            speed: 280,
+            speedUnit: 'mm/min',
+            depRate: 2.5,
+            gasFlow: 16,
+            gasUnit: 'L/min',
+            matWaste: 7,
+            gasWaste: 12,
+          },
+          {
+            id: 102,
+            name: 'پاس پرکننده و نما (Fill & Cap)',
+            process: 'GMAW',
+            grade: 'ER70S-6 Ø1.2mm',
+            amps: 225,
+            volts: 25,
+            speed: 330,
+            speedUnit: 'mm/min',
+            depRate: 3.5,
+            gasFlow: 18,
+            gasUnit: 'L/min',
+            matWaste: 7,
+            gasWaste: 12,
+          },
+        ],
+      },
+      tig: {
+        number: 'WPS-TIG-02',
+        rawText:
+          'WPS No: WPS-TIG-02 | Process: GTAW (TIG) | Filler Rod: ER308L Dia 2.4mm | Current: 110 A | Voltage: 12 V | Travel Speed: 90 mm/min | Shielding Gas: 100% Pure Argon @ 12 L/min',
+        passes: [
+          {
+            id: 201,
+            name: 'پاس ریشه (Root)',
+            process: 'GTAW',
+            grade: 'ER308L Ø2.4mm',
+            amps: 105,
+            volts: 11.5,
+            speed: 85,
+            speedUnit: 'mm/min',
+            depRate: 0.55,
+            gasFlow: 12,
+            gasUnit: 'L/min',
+            matWaste: 12,
+            gasWaste: 15,
+          },
+          {
+            id: 202,
+            name: 'پاس دوم (Cap)',
+            process: 'GTAW',
+            grade: 'ER308L Ø2.4mm',
+            amps: 120,
+            volts: 12.5,
+            speed: 100,
+            speedUnit: 'mm/min',
+            depRate: 0.72,
+            gasFlow: 14,
+            gasUnit: 'L/min',
+            matWaste: 12,
+            gasWaste: 15,
+          },
+        ],
+      },
+      smaw: {
+        number: 'WPS-SMAW-03',
+        rawText:
+          'WPS No: WPS-SMAW-03 | Process: SMAW (Stick) | Electrode: AWS E7018 Dia 3.2mm & 4.0mm | Current: 125-160 A | Voltage: 24 V | Travel Speed: 150 mm/min | Shielding Gas: None (Flux Shielded)',
+        passes: [
+          {
+            id: 301,
+            name: 'پاس ریشه (Root)',
+            process: 'SMAW',
+            grade: 'E6010 Ø3.2mm',
+            amps: 95,
+            volts: 24,
+            speed: 140,
+            speedUnit: 'mm/min',
+            depRate: 0.9,
+            gasFlow: 0,
+            gasUnit: 'L/min',
+            matWaste: 25,
+            gasWaste: 0,
+          },
+          {
+            id: 302,
+            name: 'پاس پرکننده (Fill)',
+            process: 'SMAW',
+            grade: 'E7018 Ø4.0mm',
+            amps: 160,
+            volts: 24,
+            speed: 165,
+            speedUnit: 'mm/min',
+            depRate: 1.65,
+            gasFlow: 0,
+            gasUnit: 'L/min',
+            matWaste: 20,
+            gasWaste: 0,
+          },
+          {
+            id: 303,
+            name: 'پاس نهایی (Cap)',
+            process: 'SMAW',
+            grade: 'E7018 Ø3.2mm',
+            amps: 125,
+            volts: 23,
+            speed: 145,
+            speedUnit: 'mm/min',
+            depRate: 1.15,
+            gasFlow: 0,
+            gasUnit: 'L/min',
+            matWaste: 22,
+            gasWaste: 0,
+          },
+        ],
+      },
+      multipass: {
+        number: 'WPS-PIPE-04',
+        rawText:
+          'WPS No: WPS-PIPE-04 | Root: GTAW ER70S-2 2.4mm, 115A, 95 mm/min, Argon 12 L/min | Fill & Cap: SMAW E7018 3.2mm, 125A, 135 mm/min',
+        passes: [
+          {
+            id: 401,
+            name: 'پاس ریشه (Root)',
+            process: 'GTAW',
+            grade: 'ER70S-2 Ø2.4mm',
+            amps: 115,
+            volts: 12,
+            speed: 95,
+            speedUnit: 'mm/min',
+            depRate: 0.65,
+            gasFlow: 12,
+            gasUnit: 'L/min',
+            matWaste: 10,
+            gasWaste: 15,
+          },
+          {
+            id: 402,
+            name: 'پاس پرکننده (Fill)',
+            process: 'SMAW',
+            grade: 'E7018 Ø3.2mm',
+            amps: 125,
+            volts: 23,
+            speed: 140,
+            speedUnit: 'mm/min',
+            depRate: 1.15,
+            gasFlow: 0,
+            gasUnit: 'L/min',
+            matWaste: 22,
+            gasWaste: 0,
+          },
+          {
+            id: 403,
+            name: 'پاس نهایی (Cap)',
+            process: 'SMAW',
+            grade: 'E7018 Ø3.2mm',
+            amps: 120,
+            volts: 23,
+            speed: 130,
+            speedUnit: 'mm/min',
+            depRate: 1.10,
+            gasFlow: 0,
+            gasUnit: 'L/min',
+            matWaste: 22,
+            gasWaste: 0,
+          },
+        ],
+      },
+    };
+
+    // نمونه‌های نمودارها
+    let costShareChartInstance = null;
+    let passComparisonChartInstance = null;
+    let lengthSensitivityChartInstance = null;
+
+    // نمایش پیام کوتاه (Toast)
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3500);
+    }
+
+    // تخمین هوشمند نرخ رسوب‌گذاری بر اساس فرآیند و آمپر (kg/hr)
+    function estimateDepositionRate(process, amps) {
+      if (process === 'GMAW') return +(amps * 0.0155).toFixed(2);
+      if (process === 'FCAW') return +(amps * 0.018).toFixed(2);
+      if (process === 'SMAW') return +(amps * 0.0095).toFixed(2);
+      if (process === 'GTAW') return +(amps * 0.0058).toFixed(2);
+      return 1.2;
+    }
+
+    // بارگذاری WPS آماده
+    function loadPreset(key) {
+      const preset = wpsPresets[key];
+      if (!preset) return;
+      document.getElementById('wpsNumber').value = preset.number;
+      document.getElementById('wpsRawText').value = preset.rawText;
+      passes = JSON.parse(JSON.stringify(preset.passes));
+      renderPassesTable();
+      recalculateAll();
+      showToast(`دستورالعمل ${preset.number} بارگذاری و محاسبه شد.`);
+    }
+
+    function resetToDefault() {
+      loadPreset('multipass');
+    }
+
+    // تبدیل سریع طول جوش
+    function applyLengthHelper(val) {
+      if (!val) return;
+      document.getElementById('totalLengthInch').value = parseFloat(val);
+      recalculateAll();
+      showToast(`طول جوش روی ${val} اینچ تنظیم شد.`);
+    }
+
+    // استخراج هوشمند پارامترها از متن خام WPS
+    function parseWPSText() {
+      const text = document.getElementById('wpsRawText').value.trim();
+      if (!text) {
+        showToast('لطفاً ابتدا متن یا مشخصات WPS را در کادر وارد کنید.');
+        return;
+      }
+
+      // تشخیص شماره WPS
+      const wpsMatch = text.match(/WPS[\s\-:]*([A-Z0-9\-]+)/i);
+      if (wpsMatch) {
+        document.getElementById('wpsNumber').value = wpsMatch[0].replace(/WPS[\s\-:]*/i, 'WPS-');
+      }
+
+      // تشخیص فرآیند
+      let detectedProcess = 'GMAW';
+      if (/GTAW|TIG/i.test(text)) detectedProcess = 'GTAW';
+      else if (/SMAW|STICK|7018|6010|6013/i.test(text)) detectedProcess = 'SMAW';
+      else if (/FCAW|FLUX/i.test(text)) detectedProcess = 'FCAW';
+      else if (/GMAW|MIG|MAG/i.test(text)) detectedProcess = 'GMAW';
+
+      // تشخیص گرید فیلر یا الکترود
+      let detectedGrade = detectedProcess === 'SMAW' ? 'E7018 Ø3.2mm' : 'ER70S-6 Ø1.2mm';
+      const gradeMatch = text.match(/(ER\d{2,3}S?-?\d*|E\d{4}[A-Z0-9\-]*)/i);
+      const diaMatch = text.match(/(\d+(?:\.\d+)?)\s*mm/i);
+      if (gradeMatch) {
+        detectedGrade = gradeMatch[1].toUpperCase() + (diaMatch ? ` Ø${diaMatch[1]}mm` : '');
+      }
+
+      // تشخیص آمپر (Current)
+      let amps = 150;
+      const ampMatch = text.match(/(\d{2,3})\s*(?:A\b|Amp|آمپر)/i);
+      if (ampMatch) amps = parseFloat(ampMatch[1]);
+
+      // تشخیص ولتاژ (Voltage)
+      let volts = detectedProcess === 'GTAW' ? 12 : 24;
+      const voltMatch = text.match(/(\d{2}(?:\.\d+)?)\s*(?:V\b|Volt|ولت)/i);
+      if (voltMatch) volts = parseFloat(voltMatch[1]);
+
+      // تشخیص سرعت پیشروی (Travel Speed)
+      let speed = 180;
+      let speedUnit = 'mm/min';
+      const speedMmMatch = text.match(/(\d{2,4}(?:\.\d+)?)\s*(?:mm\/min|mmpm)/i);
+      const speedIpMatch = text.match(/(\d{1,3}(?:\.\d+)?)\s*(?:in\/min|ipm)/i);
+      if (speedMmMatch) {
+        speed = parseFloat(speedMmMatch[1]);
+        speedUnit = 'mm/min';
+      } else if (speedIpMatch) {
+        speed = parseFloat(speedIpMatch[1]);
+        speedUnit = 'in/min';
+      }
+
+      // تشخیص دبی گاز (Gas Flow)
+      let gasFlow = detectedProcess === 'SMAW' ? 0 : 15;
+      let gasUnit = 'L/min';
+      const gasLMatch = text.match(/(\d{1,2}(?:\.\d+)?)\s*(?:L\/min|lpm|لیتر)/i);
+      const gasCfhMatch = text.match(/(\d{1,2}(?:\.\d+)?)\s*(?:CFH|cfh)/i);
+      if (gasLMatch) {
+        gasFlow = parseFloat(gasLMatch[1]);
+        gasUnit = 'L/min';
+      } else if (gasCfhMatch) {
+        gasFlow = parseFloat(gasCfhMatch[1]);
+        gasUnit = 'CFH';
+      }
+
+      // تشخیص نرخ رسوب‌گذاری اگر ذکر شده باشد
+      const depMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:kg\/h|kg\/hr)/i);
+      const depRate = depMatch ? parseFloat(depMatch[1]) : estimateDepositionRate(detectedProcess, amps);
+
+      // ساخت پاس استخراج‌شده
+      passes = [
+        {
+          id: Date.now(),
+          name: 'پاس استخراج‌شده از WPS',
+          process: detectedProcess,
+          grade: detectedGrade,
+          amps: amps,
+          volts: volts,
+          speed: speed,
+          speedUnit: speedUnit,
+          depRate: depRate,
+          gasFlow: gasFlow,
+          gasUnit: gasUnit,
+          matWaste: detectedProcess === 'SMAW' ? 22 : 8,
+          gasWaste: detectedProcess === 'SMAW' ? 0 : 12,
+        },
+      ];
+
+      renderPassesTable();
+      recalculateAll();
+      showToast(`پارامترهای فرآیند ${detectedProcess} با موفقیت از متن WPS استخراج شد!`);
+    }
+
+    // افزودن پاس جدید به جدول
+    function addPassRow() {
+      const nextNum = passes.length + 1;
+      passes.push({
+        id: Date.now(),
+        name: `پاس شماره ${nextNum}`,
+        process: 'GMAW',
+        grade: 'ER70S-6 Ø1.2mm',
+        amps: 200,
+        volts: 24,
+        speed: 280,
+        speedUnit: 'mm/min',
+        depRate: 2.9,
+        gasFlow: 16,
+        gasUnit: 'L/min',
+        matWaste: 8,
+        gasWaste: 12,
+      });
+      renderPassesTable();
+      recalculateAll();
+    }
+
+    // حذف یک پاس
+    function removePassRow(id) {
+      if (passes.length <= 1) {
+        showToast('حداقل یک پاس جوشکاری باید در جدول وجود داشته باشد.');
+        return;
+      }
+      passes = passes.filter((p) => p.id !== id);
+      renderPassesTable();
+      recalculateAll();
+    }
+
+    // به‌روزرسانی فیلد یک پاس هنگام تغییر توسط کاربر
+    function updatePassField(id, field, value) {
+      const pass = passes.find((p) => p.id === id);
+      if (!pass) return;
+
+      if (['amps', 'volts', 'speed', 'depRate', 'gasFlow', 'matWaste', 'gasWaste'].includes(field)) {
+        pass[field] = parseFloat(value) || 0;
+        // اگر آمپر تغییر کرد و نرخ رسوب‌گذاری خودکار باشد، تخمین بزن
+        if (field === 'amps') {
+          pass.depRate = estimateDepositionRate(pass.process, pass.amps);
+        }
+      } else {
+        pass[field] = value;
+        if (field === 'process') {
+          pass.depRate = estimateDepositionRate(value, pass.amps);
+          if (value === 'SMAW') {
+            pass.gasFlow = 0;
+            pass.gasWaste = 0;
+            pass.matWaste = 22;
+            if (!pass.grade.startsWith('E7') && !pass.grade.startsWith('E6')) {
+              pass.grade = 'E7018 Ø3.2mm';
+            }
+          } else {
+            if (pass.gasFlow === 0) pass.gasFlow = 15;
+            if (pass.gasWaste === 0) pass.gasWaste = 12;
+            pass.matWaste = 8;
+          }
+        }
+      }
+
+      renderPassesTable();
+      recalculateAll();
+    }
+
+    // رندر کردن جدول پاس‌ها
+    function renderPassesTable() {
+      const tbody = document.getElementById('passesTableBody');
+      tbody.innerHTML = '';
+
+      passes.forEach((p) => {
+        const calc = calculateSinglePassPerInch(p);
+        const isElectrode = p.process === 'SMAW';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40 transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-2">
+            <input type="text" value="${p.name}" onchange="updatePassField(${p.id}, 'name', this.value)"
+              class="w-32 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 focus:border-orange-500 outline-none" />
+          </td>
+          <td class="py-2.5 px-1.5">
+            <select onchange="updatePassField(${p.id}, 'process', this.value)"
+              class="px-2 py-1 rounded bg-slate-950 border border-slate-700 font-bold ${isElectrode ? 'text-emerald-400' : 'text-orange-400'}">
+              <option value="GMAW" ${p.process === 'GMAW' ? 'selected' : ''}>GMAW (MIG)</option>
+              <option value="GTAW" ${p.process === 'GTAW' ? 'selected' : ''}>GTAW (TIG)</option>
+              <option value="SMAW" ${p.process === 'SMAW' ? 'selected' : ''}>SMAW (الکترود)</option>
+              <option value="FCAW" ${p.process === 'FCAW' ? 'selected' : ''}>FCAW (توپودری)</option>
+            </select>
+          </td>
+          <td class="py-2.5 px-1.5">
+            <input type="text" value="${p.grade}" onchange="updatePassField(${p.id}, 'grade', this.value)" dir="ltr"
+              class="w-32 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 font-mono text-left" />
+          </td>
+          <td class="py-2.5 px-1.5">
+            <input type="number" value="${p.amps}" min="10" max="600" onchange="updatePassField(${p.id}, 'amps', this.value)"
+              class="w-16 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+          </td>
+          <td class="py-2.5 px-1.5">
+            <input type="number" value="${p.volts}" min="5" max="60" step="0.5" onchange="updatePassField(${p.id}, 'volts', this.value)"
+              class="w-16 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+          </td>
+          <td class="py-2.5 px-1.5">
+            <div class="flex items-center gap-1">
+              <input type="number" value="${p.speed}" min="1" step="1" onchange="updatePassField(${p.id}, 'speed', this.value)"
+                class="w-16 px-1.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+              <select onchange="updatePassField(${p.id}, 'speedUnit', this.value)"
+                class="px-1 py-1 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-400">
+                <option value="mm/min" ${p.speedUnit === 'mm/min' ? 'selected' : ''}>mm/min</option>
+                <option value="in/min" ${p.speedUnit === 'in/min' ? 'selected' : ''}>in/min</option>
+              </select>
+            </div>
+          </td>
+          <td class="py-2.5 px-1.5">
+            <input type="number" value="${p.depRate}" min="0.05" step="0.05" onchange="updatePassField(${p.id}, 'depRate', this.value)"
+              class="w-16 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+          </td>
+          <td class="py-2.5 px-1.5">
+            <div class="flex items-center gap-1">
+              <input type="number" value="${p.gasFlow}" min="0" step="0.5" onchange="updatePassField(${p.id}, 'gasFlow', this.value)"
+                class="w-14 px-1.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+              <select onchange="updatePassField(${p.id}, 'gasUnit', this.value)"
+                class="px-1 py-1 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-400">
+                <option value="L/min" ${p.gasUnit === 'L/min' ? 'selected' : ''}>L/min</option>
+                <option value="CFH" ${p.gasUnit === 'CFH' ? 'selected' : ''}>CFH</option>
+              </select>
+            </div>
+          </td>
+          <td class="py-2.5 px-1.5">
+            <input type="number" value="${p.matWaste}" min="0" max="80" onchange="updatePassField(${p.id}, 'matWaste', this.value)"
+              class="w-14 px-1.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+          </td>
+          <td class="py-2.5 px-1.5">
+            <input type="number" value="${p.gasWaste}" min="0" max="80" onchange="updatePassField(${p.id}, 'gasWaste', this.value)"
+              class="w-14 px-1.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200 text-center" />
+          </td>
+          <!-- ستون‌های خروجی محاسبه‌شده به ازای هر ۱ اینچ -->
+          <td class="py-2.5 px-2 bg-slate-900/60 font-mono text-amber-300 font-semibold">
+            ${calc.arcTimeSecPerInch.toFixed(1)} s
+          </td>
+          <td class="py-2.5 px-2 bg-slate-900/60 font-mono ${isElectrode ? 'text-emerald-400' : 'text-orange-400'} font-bold">
+            ${calc.matGramsPerInch.toFixed(2)} g
+          </td>
+          <td class="py-2.5 px-2 bg-slate-900/60 font-mono text-sky-400 font-bold">
+            ${calc.gasLitersPerInch.toFixed(2)} L
+          </td>
+          <td class="py-2.5 px-2 text-center">
+            <button onclick="removePassRow(${p.id})" title="حذف پاس" class="text-slate-500 hover:text-rose-400 transition p-1 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // هسته ریاضی محاسبه مصرف به ازای هر ۱ اینچ (Per-Inch Math Engine)
+    // =========================================================================
+    function calculateSinglePassPerInch(p) {
+      // ۱. تبدیل سرعت پیشروی به اینچ بر دقیقه (inch/min)
+      // 1 inch = 25.4 mm
+      const speedInchPerMin = p.speedUnit === 'mm/min' ? p.speed / 25.4 : p.speed;
+      const safeSpeed = speedInchPerMin > 0 ? speedInchPerMin : 1;
+
+      // زمان قوس برای جوش دادن ۱ اینچ (دقیقه و ثانیه)
+      const arcTimeMinPerInch = 1 / safeSpeed;
+      const arcTimeSecPerInch = arcTimeMinPerInch * 60;
+
+      // ۲. محاسبه مصرف فیلر یا الکترود (گرم بر اینچ)
+      // نرخ رسوب‌گذاری به گرم بر دقیقه = (depRate kg/hr * 1000) / 60
+      const depGramsPerMin = (p.depRate * 1000) / 60;
+      const matGramsPerInch = depGramsPerMin * arcTimeMinPerInch * (1 + p.matWaste / 100);
+
+      // ۳. محاسبه مصرف گاز محافظ (لیتر بر اینچ)
+      // 1 CFH = 0.471947 L/min
+      const gasFlowLpm = p.gasUnit === 'CFH' ? p.gasFlow * 0.471947 : p.gasFlow;
+      const gasLitersPerInch = gasFlowLpm * arcTimeMinPerInch * (1 + p.gasWaste / 100);
+
+      return {
+        arcTimeMinPerInch,
+        arcTimeSecPerInch,
+        matGramsPerInch,
+        gasLitersPerInch,
+        isElectrode: p.process === 'SMAW',
+      };
+    }
+
+    // محاسبه کل داشبورد و به‌روزرسانی کارت‌ها و نمودارها
+    function recalculateAll() {
+      const totalInch = parseFloat(document.getElementById('totalLengthInch').value) || 1;
+      const priceFillerKg = parseFloat(document.getElementById('priceFiller').value) || 0;
+      const priceElectrodeKg = parseFloat(document.getElementById('priceElectrode').value) || 0;
+      const priceGasLiter = parseFloat(document.getElementById('priceGas').value) || 0;
+
+      let totalFillerGramsPerInch = 0;
+      let totalElectrodeGramsPerInch = 0;
+      let totalGasLitersPerInch = 0;
+      let totalArcTimeSecPerInch = 0;
+
+      const passLabels = [];
+      const passMatData = [];
+      const passGasData = [];
+
+      passes.forEach((p) => {
+        const res = calculateSinglePassPerInch(p);
+        if (res.isElectrode) {
+          totalElectrodeGramsPerInch += res.matGramsPerInch;
+        } else {
+          totalFillerGramsPerInch += res.matGramsPerInch;
+        }
+        totalGasLitersPerInch += res.gasLitersPerInch;
+        totalArcTimeSecPerInch += res.arcTimeSecPerInch;
+
+        passLabels.push(p.name);
+        passMatData.push(+res.matGramsPerInch.toFixed(2));
+        passGasData.push(+res.gasLitersPerInch.toFixed(2));
+      });
+
+      const totalMaterialGramsPerInch = totalFillerGramsPerInch + totalElectrodeGramsPerInch;
+
+      // تبدیل واحدها به ازای ۱ اینچ
+      const fillerLbPerInch = totalFillerGramsPerInch / 453.59237;
+      const gasCfPerInch = totalGasLitersPerInch * 0.0353147;
+
+      // فرض وزن استاندارد یک شاخه الکترود 3.2mm (حدود 35 گرم)
+      const avgStickWeightGrams = 35;
+      const sticksPer100Inch = (totalElectrodeGramsPerInch * 100) / avgStickWeightGrams;
+
+      // مقادیر کل برای طول واردشده (totalInch)
+      const totalFillerKg = (totalFillerGramsPerInch * totalInch) / 1000;
+      const totalElectrodeKg = (totalElectrodeGramsPerInch * totalInch) / 1000;
+      const totalSticks = Math.ceil((totalElectrodeGramsPerInch * totalInch) / avgStickWeightGrams);
+      const totalGasLiters = totalGasLitersPerInch * totalInch;
+      const totalGasM3 = totalGasLiters / 1000;
+      // هر سیلندر ۴۰ لیتری با فشار ۲۰۰ بار حدود ۸۰۰۰ لیتر (8 متر مکعب) گاز آزاد دارد
+      const equivalentCylinders = totalGasLiters / 8000;
+
+      // محاسبه هزینه‌ها به ازای هر ۱ اینچ و کل
+      const fillerCostPerInch = (totalFillerGramsPerInch / 1000) * priceFillerKg;
+      const electrodeCostPerInch = (totalElectrodeGramsPerInch / 1000) * priceElectrodeKg;
+      const gasCostPerInch = totalGasLitersPerInch * priceGasLiter;
+      const totalCostPerInch = fillerCostPerInch + electrodeCostPerInch + gasCostPerInch;
+      const totalProjectCost = totalCostPerInch * totalInch;
+
+      // به‌روزرسانی لیبل‌های طول کل
+      document.querySelectorAll('.totalInchLabel').forEach((el) => {
+        el.textContent = totalInch.toLocaleString('fa-IR');
+      });
+
+      // به‌روزرسانی کارت ۱ (فیلر)
+      document.getElementById('kpiFillerPerInch').textContent = totalFillerGramsPerInch.toFixed(2);
+      document.getElementById('kpiFillerLbPerInch').textContent = `${fillerLbPerInch.toFixed(4)} lb / inch`;
+      document.getElementById('kpiFillerTotal').textContent = `${totalFillerKg.toFixed(2)} kg`;
+
+      // به‌روزرسانی کارت ۲ (الکترود)
+      document.getElementById('kpiElectrodePerInch').textContent = totalElectrodeGramsPerInch.toFixed(2);
+      document.getElementById('kpiElectrodeSticksPer100').textContent = `معادل ${sticksPer100Inch.toFixed(1)} شاخه در هر ۱۰۰ اینچ`;
+      document.getElementById('kpiElectrodeTotal').textContent = `${totalElectrodeKg.toFixed(2)} kg (${totalSticks} شاخه)`;
+
+      // به‌روزرسانی کارت ۳ (گاز)
+      document.getElementById('kpiGasPerInch').textContent = totalGasLitersPerInch.toFixed(2);
+      document.getElementById('kpiGasCfPerInch').textContent = `${gasCfPerInch.toFixed(4)} CF / inch`;
+      document.getElementById('kpiGasTotal').textContent = `${totalGasLiters.toFixed(1)} L (${totalGasM3.toFixed(2)} m³)`;
+
+      // به‌روزرسانی کارت ۴ (هزینه و زمان قوس)
+      document.getElementById('kpiCostPerInch').textContent = Math.round(totalCostPerInch).toLocaleString('fa-IR');
+      document.getElementById('kpiArcTimePerInch').textContent = `زمان قوس: ${totalArcTimeSecPerInch.toFixed(1)} ثانیه / اینچ`;
+      document.getElementById('kpiCostTotal').textContent = `${Math.round(totalProjectCost).toLocaleString('fa-IR')} تومان`;
+
+      // به‌روزرسانی فوتر جدول
+      document.getElementById('footArcTime').textContent = `${totalArcTimeSecPerInch.toFixed(2)} s/in`;
+      document.getElementById('footMaterialPerInch').textContent = `${totalMaterialGramsPerInch.toFixed(2)} g/in`;
+      document.getElementById('footGasPerInch').textContent = `${totalGasLitersPerInch.toFixed(2)} L/in`;
+
+      // خلاصه سیلندر گاز
+      document.getElementById('cylinderSummary').innerHTML = `معادل مصرف سیلندر گاز ۴۰ لیتری (۲۰۰ بار): <span class="font-bold text-sky-400">${equivalentCylinders.toFixed(2)} سیلندر</span>`;
+
+      // به‌روزرسانی نمودارها
+      updateCharts(
+        fillerCostPerInch,
+        electrodeCostPerInch,
+        gasCostPerInch,
+        passLabels,
+        passMatData,
+        passGasData,
+        totalMaterialGramsPerInch,
+        totalGasLitersPerInch
+      );
+    }
+
+    // =========================================================================
+    // رسم و به‌روزرسانی نمودارهای Chart.js
+    // =========================================================================
+    function updateCharts(
+      fillerCost,
+      electrodeCost,
+      gasCost,
+      passLabels,
+      passMatData,
+      passGasData,
+      matGramsPerInch,
+      gasLitersPerInch
+    ) {
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.font.family = 'Vazirmatn, Tahoma, sans-serif';
+
+      // ۱. نمودار دونات سهم هزینه در هر ۱ اینچ
+      const ctx1 = document.getElementById('costShareChart').getContext('2d');
+      if (costShareChartInstance) costShareChartInstance.destroy();
+      costShareChartInstance = new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+          labels: ['فیلر / سیم جوش', 'الکترود پوشش‌دار', 'گاز محافظ'],
+          datasets: [
+            {
+              data: [Math.round(fillerCost), Math.round(electrodeCost), Math.round(gasCost)],
+              backgroundColor: ['#fb923c', '#34d399', '#38bdf8'],
+              borderColor: '#0f172a',
+              borderWidth: 3,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, padding: 12, font: { size: 11 } },
+            },
+          },
+        },
+      });
+
+      // ۲. نمودار میله‌ای مقایسه مصرف پاس‌ها در هر ۱ اینچ
+      const ctx2 = document.getElementById('passComparisonChart').getContext('2d');
+      if (passComparisonChartInstance) passComparisonChartInstance.destroy();
+      passComparisonChartInstance = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: passLabels,
+          datasets: [
+            {
+              label: 'فیلر / الکترود (g/in)',
+              data: passMatData,
+              backgroundColor: '#fb923c',
+              borderRadius: 6,
+            },
+            {
+              label: 'گاز محافظ (L/in)',
+              data: passGasData,
+              backgroundColor: '#38bdf8',
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { grid: { color: '#1e293b' }, beginAtZero: true },
+          },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+          },
+        },
+      });
+
+      // ۳. نمودار خطی حساسیت مصرف بر حسب طول جوش (از ۱۰ تا ۵۰۰ اینچ)
+      const lengths = [10, 50, 100, 200, 300, 400, 500];
+      const matSeriesKg = lengths.map((len) => +((matGramsPerInch * len) / 1000).toFixed(2));
+      const gasSeriesM3 = lengths.map((len) => +((gasLitersPerInch * len) / 1000).toFixed(2));
+
+      const ctx3 = document.getElementById('lengthSensitivityChart').getContext('2d');
+      if (lengthSensitivityChartInstance) lengthSensitivityChartInstance.destroy();
+      lengthSensitivityChartInstance = new Chart(ctx3, {
+        type: 'line',
+        data: {
+          labels: lengths.map((l) => `${l}"`),
+          datasets: [
+            {
+              label: 'مجموع فیلر و الکترود (kg)',
+              data: matSeriesKg,
+              borderColor: '#fb923c',
+              backgroundColor: 'rgba(251, 146, 60, 0.15)',
+              fill: true,
+              tension: 0.35,
+            },
+            {
+              label: 'گاز محافظ (m³)',
+              data: gasSeriesM3,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              fill: true,
+              tension: 0.35,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { color: '#1e293b' } },
+            y: { grid: { color: '#1e293b' }, beginAtZero: true },
+          },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+          },
+        },
+      });
+    }
+
+    // خروجی CSV گزارش محاسبات WPS
+    function exportToCSV() {
+      const wpsNo = document.getElementById('wpsNumber').value || 'WPS';
+      const totalInch = parseFloat(document.getElementById('totalLengthInch').value) || 100;
+
+      let csvContent = '\uFEFF'; // BOM برای پشتیبانی صحیح فارسی در اکسل
+      csvContent += `گزارش محاسبه متریال جوشکاری بر اساس ${wpsNo} (طول کل: ${totalInch} اینچ)\n`;
+      csvContent += 'نام پاس,فرآیند,متریال و سایز,جریان (A),ولتاژ (V),سرعت پیشروی,نرخ رسوب (kg/hr),دبی گاز,زمان قوس (sec/inch),مصرف فیلر/الکترود (g/inch),مصرف گاز (L/inch)\n';
+
+      passes.forEach((p) => {
+        const c = calculateSinglePassPerInch(p);
+        csvContent += `"${p.name}","${p.process}","${p.grade}",${p.amps},${p.volts},"${p.speed} ${p.speedUnit}",${p.depRate},"${p.gasFlow} ${p.gasUnit}",${c.arcTimeSecPerInch.toFixed(2)},${c.matGramsPerInch.toFixed(2)},${c.gasLitersPerInch.toFixed(2)}\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `${wpsNo}_Per_Inch_Report.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('فایل گزارش CSV با موفقیت دانلود شد.');
+    }
+
+    // اجرای اولیه هنگام بارگذاری صفحه
+    window.onload = function () {
+      document.getElementById('wpsRawText').value = wpsPresets.multipass.rawText;
+      renderPassesTable();
+      recalculateAll();
+    };
+  </script>
+</body>
+</html>
